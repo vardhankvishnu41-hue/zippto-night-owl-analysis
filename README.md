@@ -18,5 +18,13 @@ Test targeted pricing and operating-hour changes rather than shutting down the s
 ## Method
 Standardise city names and timestamps, deduplicate orders, exclude test orders, and link refunds to original orders. Compare day and night since launch (28 September 2026). Analyse the experiment at assigned-user level.
 
+## Dashboard
+The repository includes a Streamlit dashboard prototype in `app.py` with summary metrics, a city chart and a fee simulator. To run locally:
+
+```bash
+pip install -r requirements.txt
+streamlit run app.py
+```
+
 ## Project status
-The report and dashboard code are being prepared for publication. This repository is not yet a complete submission.
+Dashboard source is included. The technical report and SQL are not yet included in this repository; a live dashboard link is not yet available.
