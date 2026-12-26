@@ -1,7 +1,5 @@
-<PARSED TEXT FOR SHEET: 1 / 1 TABS
-TAB NAME: outputs__q2_net_gmv_by_city.csv>
-index,city_clean,delivered_orders,gross_gmv,refunded_gmv,net_gmv
-0,Bengaluru,58749,32768928.7,645156.96,32123771.74
-1,Mumbai,53326,29750190.0,586162.51,29164027.49
-2,Gurugram,31009,17351666.92,334294.26,17017372.66
-3,Hyderabad,30642,17133019.82,317167.3,16815852.52
+city_clean,delivered_orders,gross_gmv,refunded_gmv,net_gmv
+Bengaluru,58749,32768928.7,645156.96,32123771.74
+Mumbai,53326,29750190.0,586162.51,29164027.49
+Gurugram,31009,17351666.92,334294.26,17017372.66
+Hyderabad,30642,17133019.82,317167.3,16815852.52

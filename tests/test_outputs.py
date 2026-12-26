@@ -102,7 +102,7 @@ def test_answer_and_documentation_artifacts_exist():
 
 
 def test_dashboard_filter_detail_covers_since_launch_orders():
-    drill = pd.read_csv(OUTPUTS / "dashboard_drilldown.csv")
+    drill = pd.read_csv(OUTPUTS / "dashboard_drilldown.csv.xz")
     customers = customer_filter_detail()
     assert int(drill["order_count"].sum()) == 173_726
     assert int(customers["order_count"].sum()) == 173_726

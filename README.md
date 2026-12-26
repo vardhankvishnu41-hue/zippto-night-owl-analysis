@@ -81,7 +81,7 @@ The generated SQLite database is ignored by Git because it is reproducible and l
 
 ## Validation
 
-The completed analysis executed **14/14 SQL statements** (12 required answers and two supporting summaries) in SQLite. See `outputs/dashboard_data.json` for captured SQL results and `docs/Technical_Report.md` for the row-level cleaning and statistical validation. Run regression tests with:
+The completed analysis executed **14/14 SQL statements** (12 required answers and two supporting summaries) in SQLite. See `outputs/dashboard_data.json.gz` for captured SQL results and `docs/Technical_Report.md` for the row-level cleaning and statistical validation. Run regression tests with:
 
 ```bash
 python -m pip install -r requirements-dev.txt
