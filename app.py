@@ -288,7 +288,8 @@ with explore_tab:
         st.subheader("Drill-down: city × hour × launch week × experiment group")
         drill_cols = ["city_clean", "hour_band", "hour", "launch_week", "experiment_group", "order_count", "unique_customers", "gross_gmv", "refund_gmv", "average_order_value", "contribution_per_order", "on_time_pct"]
         st.dataframe(filtered[drill_cols].sort_values(["city_clean", "launch_week", "hour", "experiment_group"]), hide_index=True, use_container_width=True)
-        st.caption(f"Filtered refunds are {refund / gross * 100:.2f}% of GMV. Repeat rate is customers with 2+ orders divided by customers with 1+ order in the selected filter. Filtered contribution allocates store-night cost to orders; the headline Q6 answer uses the full fixed-cost ledger, including any zero-order store-nights.")
+        filtered_refund_rate = (refunds / gross * 100) if gross else 0.0
+        st.caption(f"Filtered refunds are {filtered_refund_rate:.2f}% of GMV. Repeat rate is customers with 2+ orders divided by customers with 1+ order in the selected filter. Filtered contribution allocates store-night cost to orders; the headline Q6 answer uses the full fixed-cost ledger, including any zero-order store-nights.")
         st.download_button("Download filtered detail (CSV)", filtered.to_csv(index=False).encode("utf-8"), file_name="zippto_filtered_drilldown.csv", mime="text/csv")
 
 with methods:
