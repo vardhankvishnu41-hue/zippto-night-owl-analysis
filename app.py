@@ -158,7 +158,7 @@ k1, k2, k3, k4, k5 = st.columns(5)
 k1.metric("Clean delivered orders", f"{m['clean_delivered_orders']:,}")
 k2.metric("Night orders", f"{m['night_orders']:,}")
 k3.metric("Night share", f"{m['night_share_pct']:.2f}%")
-k4.metric("Night contribution / order", inr(m["night_contribution_per_order"]), delta=inr(m["night_contribution_per_order"] - m["day_contribution_per_order"]))
+k4.metric("Night contribution / order", inr(m["night_contribution_per_order"]))
 k5.metric("Night repeat rate", f"{m['night_repeat_rate_pct']:.2f}%")
 
 overview, city_tab, experiment_tab, explore_tab, methods = st.tabs(["Overview", "City economics", "Experiment", "Explore & drill down", "Method & validation"])
