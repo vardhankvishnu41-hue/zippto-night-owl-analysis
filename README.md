@@ -27,4 +27,4 @@ streamlit run app.py
 ```
 
 ## Project status
-Dashboard source is included. SQL queries are available in [sql/answers.sql](sql/answers.sql). The technical report and live dashboard link are not yet included.
+Dashboard source is included. SQL queries are available in [sql/answers.sql](sql/answers.sql). The [technical report](docs/Technical_Report.md) is available. A live dashboard link is not yet included.
