@@ -15,6 +15,18 @@ st.subheader("Net GMV by city")
 df=pd.DataFrame({"City":["Bengaluru","Mumbai","Gurugram","Hyderabad"],"Net GMV (₹)":[32123771.74,29164027.49,17017372.66,16815852.52]})
 st.bar_chart(df.set_index("City"))
 st.dataframe(df,hide_index=True)
+st.subheader("Experiment results")
+st.dataframe(pd.DataFrame({"Group":["Free delivery","Control"],"Assigned users":[21098,20902],"Night orders":[15754,13589],"Night contribution per assigned user (₹)":[27.82,40.30]}),hide_index=True)
+st.caption("All assigned users are included, including those with zero orders. Free delivery produced ₹12.48 less night contribution per assigned user.")
+st.subheader("Ask the analysis")
+question=st.selectbox("Choose a supported question",["Is night delivery profitable?","Which city needs attention?","Did free delivery work?","How do refunds compare?"])
+answers={
+"Is night delivery profitable?":"Night contribution is −₹21.52 per order versus +₹97.17 during the day, using supplied costs. This is not full accounting profit.",
+"Which city needs attention?":"Hyderabad has the lowest night contribution per order (−₹52.14). Test targeted capacity and pricing changes before closing stores.",
+"Did free delivery work?":"Night orders per assigned user increased by about 14.85%, but night contribution per assigned user was ₹12.48 lower. Avoid blanket expansion.",
+"How do refunds compare?":"The refunded GMV share is 2.72% at night versus 1.81% during the day."}
+st.write(answers[question])
+st.caption("Answers are based on the prepared analysis, not a live database.")
 st.subheader("CFO scenario")
 st.caption("Illustrative only: assumes unchanged demand and costs.")
 fee=st.slider("Additional fee per night order (₹)",0,50,25)
