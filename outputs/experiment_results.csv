@@ -1,0 +1,5 @@
+<PARSED TEXT FOR SHEET: 1 / 1 TABS
+TAB NAME: outputs__experiment_results.csv>
+index,experiment_group,assigned_users,night_orders,night_orders_per_user,users_with_night_orders,night_variable_contribution_per_user,day_orders_per_user
+0,control,20902,13589,0.6501291742416994,4426,40.298439871782605,3.421299397186872
+1,free_delivery,21098,15754,0.74670584889563,4542,27.821053189875816,3.453929282396436

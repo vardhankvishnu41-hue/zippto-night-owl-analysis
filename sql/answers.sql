@@ -1,17 +1,17 @@
--- Zippto Night Owl - answer queries
--- Run after analyze.py creates these tables from the cleaned and audit CSVs:
---   cleaned_orders          : unique, non-test, delivered orders with linked refunds
---   raw_order_audit         : raw rows with normalized city and IST timestamps
---   experiment_assignment   : all 42,000 assigned customers (including zero buyers)
---
--- The queries use SQLite-compatible SQL and also work in DuckDB.
+-- Zippto Night Owl | SQLite-compatible answer queries
+-- Tables are created by python analyze.py from the original v1.1 dataset:
+--   cleaned_orders, raw_order_audit, experiment_assignment, store_night_costs
+-- Definitions: night = 00:00-03:59 IST; since launch = 2026-09-28 onward.
+-- Important: store_night_costs contains EVERY enabled store x calendar night,
+-- including zero-order nights. Q6 and Q7 subtract that complete fixed-cost ledger.
 
--- Q1. Delivered orders after cleaning (all 16 weeks).
+-- Q1. Clean, unique, non-test delivered orders (all 16 weeks).
 SELECT COUNT(*) AS cleaned_delivered_orders
 FROM cleaned_orders;
 
--- Q2. Net GMV by city since launch, ranked.
+-- Q2. Net GMV (gross GMV minus linked refund GMV) by city since launch.
 SELECT city_clean AS city,
+       COUNT(*) AS delivered_orders,
        SUM(gmv) AS gross_gmv,
        SUM(refund_gmv) AS refunded_gmv,
        SUM(net_gmv) AS net_gmv
@@ -20,13 +20,12 @@ WHERE since_launch = 1
 GROUP BY city_clean
 ORDER BY net_gmv DESC;
 
--- Q3. Share of since-launch orders that are night orders.
-SELECT 100.0 * SUM(CASE WHEN is_night = 1 THEN 1 ELSE 0 END)
-       / COUNT(*) AS night_order_share_pct
+-- Q3. Share of since-launch delivered orders that are night orders.
+SELECT 100.0 * SUM(CASE WHEN is_night = 1 THEN 1 ELSE 0 END) / COUNT(*) AS night_order_share_pct
 FROM cleaned_orders
 WHERE since_launch = 1;
 
--- Q4. Average order value (GMV), night versus day.
+-- Q4. Average order value (GMV), night versus day, since launch.
 SELECT CASE WHEN is_night = 1 THEN 'Night' ELSE 'Day' END AS period,
        AVG(gmv) AS average_order_value
 FROM cleaned_orders
@@ -34,47 +33,67 @@ WHERE since_launch = 1
 GROUP BY is_night
 ORDER BY is_night DESC;
 
--- Q5. On-time delivery percentage (delivered within promised minutes).
+-- Q5. On-time delivery percentage, night versus day, since launch.
 SELECT CASE WHEN is_night = 1 THEN 'Night' ELSE 'Day' END AS period,
-       100.0 * AVG(CASE WHEN delivered_minutes <= promised_minutes
-                        THEN 1.0 ELSE 0.0 END) AS on_time_pct
+       100.0 * AVG(CASE WHEN delivered_minutes <= promised_minutes THEN 1.0 ELSE 0.0 END) AS on_time_pct
 FROM cleaned_orders
 WHERE since_launch = 1
 GROUP BY is_night
 ORDER BY is_night DESC;
 
 -- Q6. Contribution margin per order, night versus day.
--- cm_after_store_as_spec already subtracts rider, packaging and the allocated
--- share of the fixed night store cost (from the specified cost-sheet formula).
-SELECT CASE WHEN is_night = 1 THEN 'Night' ELSE 'Day' END AS period,
-       AVG(cm_after_store_as_spec) AS contribution_margin_per_order
-FROM cleaned_orders
-WHERE since_launch = 1
-GROUP BY is_night
-ORDER BY is_night DESC;
+-- Supplied net revenue = 22% * (GMV - discount) + delivery fee.
+-- Variable contribution is net revenue - rider cost - packaging.
+-- Night fixed cost is the full store-night ledger, not only nights with orders.
+WITH period_totals AS (
+    SELECT is_night, COUNT(*) AS order_count, SUM(variable_cm) AS variable_contribution
+    FROM cleaned_orders
+    WHERE since_launch = 1
+    GROUP BY is_night
+), all_night_store_cost AS (
+    SELECT SUM(fixed_cost) AS fixed_cost
+    FROM store_night_costs
+)
+SELECT CASE WHEN p.is_night = 1 THEN 'Night' ELSE 'Day' END AS period,
+       CASE WHEN p.is_night = 1
+            THEN (p.variable_contribution - c.fixed_cost) / p.order_count
+            ELSE p.variable_contribution / p.order_count
+       END AS contribution_margin_per_order
+FROM period_totals p CROSS JOIN all_night_store_cost c
+ORDER BY p.is_night DESC;
 
 -- Q7. City with the most negative night contribution margin per order.
-SELECT city_clean AS city,
-       COUNT(*) AS night_orders,
-       AVG(cm_after_store_as_spec) AS night_margin_per_order
-FROM cleaned_orders
-WHERE since_launch = 1 AND is_night = 1
-GROUP BY city_clean
+WITH city_variable AS (
+    SELECT city_clean, COUNT(*) AS night_orders, SUM(variable_cm) AS variable_contribution
+    FROM cleaned_orders
+    WHERE since_launch = 1 AND is_night = 1
+    GROUP BY city_clean
+), city_fixed AS (
+    SELECT city_clean, SUM(fixed_cost) AS fixed_store_cost
+    FROM store_night_costs
+    GROUP BY city_clean
+)
+SELECT v.city_clean AS city,
+       v.night_orders,
+       v.variable_contribution,
+       f.fixed_store_cost,
+       v.variable_contribution - f.fixed_store_cost AS total_contribution,
+       (v.variable_contribution - f.fixed_store_cost) / v.night_orders AS night_margin_per_order
+FROM city_variable v JOIN city_fixed f ON f.city_clean = v.city_clean
 ORDER BY night_margin_per_order ASC;
 
--- Q8. Night repeat rate: customers with 2+ night orders / customers with 1+.
-WITH night_customer_orders AS (
+-- Q8. Night repeat rate among customers with at least one night order.
+WITH customer_night_orders AS (
     SELECT customer_id, COUNT(*) AS night_orders
     FROM cleaned_orders
     WHERE since_launch = 1 AND is_night = 1
     GROUP BY customer_id
 )
-SELECT 100.0 * SUM(CASE WHEN night_orders >= 2 THEN 1 ELSE 0 END)
-       / COUNT(*) AS night_repeat_rate_pct,
+SELECT 100.0 * SUM(CASE WHEN night_orders >= 2 THEN 1 ELSE 0 END) / COUNT(*) AS night_repeat_rate_pct,
        COUNT(*) AS customers_with_one_or_more_night_orders
-FROM night_customer_orders;
+FROM customer_night_orders;
 
--- Q9. Refund rate (refunded GMV / GMV), night versus day.
+-- Q9. Refunded GMV as a share of GMV, night versus day.
 SELECT CASE WHEN is_night = 1 THEN 'Night' ELSE 'Day' END AS period,
        SUM(refund_gmv) AS refunded_gmv,
        SUM(gmv) AS gross_gmv,
@@ -84,23 +103,16 @@ WHERE since_launch = 1
 GROUP BY is_night
 ORDER BY is_night DESC;
 
--- Q10. Duplicate order rows removed after city/time normalization.
--- The audit table has one row per original raw row. Count all extra rows per ID.
-SELECT SUM(row_count - 1) AS duplicate_rows_removed
-FROM (
-    SELECT order_id, COUNT(*) AS row_count
-    FROM raw_order_audit
-    GROUP BY order_id
-    HAVING COUNT(*) > 1
-);
+-- Q10. Extra raw rows removed because their order_id had already appeared.
+SELECT SUM(is_duplicate) AS duplicate_order_rows_removed
+FROM raw_order_audit;
 
--- Q11. Number of raw rows stamped in UTC.
-SELECT COUNT(*) AS raw_utc_rows
-FROM raw_order_audit
-WHERE is_utc = 1;
+-- Q11. Number of raw order rows whose timestamp was explicitly stamped UTC (Z).
+SELECT SUM(is_utc) AS raw_utc_rows
+FROM raw_order_audit;
 
 -- Q12. Night orders per assigned user and relative lift.
--- LEFT JOIN is essential: assigned customers with zero night orders stay in the denominator.
+-- The LEFT JOIN retains assigned customers who placed zero night orders.
 WITH user_night_orders AS (
     SELECT customer_id, COUNT(*) AS night_orders
     FROM cleaned_orders
@@ -117,28 +129,41 @@ WITH user_night_orders AS (
 )
 SELECT experiment_group, assigned_users, night_orders, night_orders_per_user,
        100.0 * (
-          (SELECT night_orders_per_user FROM per_group WHERE experiment_group = 'free_delivery')
-          / (SELECT night_orders_per_user FROM per_group WHERE experiment_group = 'control') - 1
+           MAX(CASE WHEN experiment_group = 'free_delivery' THEN night_orders_per_user END) OVER () /
+           MAX(CASE WHEN experiment_group = 'control' THEN night_orders_per_user END) OVER () - 1
        ) AS lift_pct
-FROM per_group;
+FROM per_group
+ORDER BY CASE experiment_group WHEN 'free_delivery' THEN 1 ELSE 2 END;
 
--- Supporting M2: hour-level unit economics.
+-- M1. Supporting analysis: order volume and unit economics by hour (since launch).
 SELECT hour,
+       CASE WHEN hour BETWEEN 0 AND 3 THEN 'Night' ELSE 'Day' END AS hour_band,
        COUNT(*) AS orders,
-       AVG(variable_cm_as_spec) AS average_variable_margin,
-       SUM(store_cost_alloc) AS allocated_store_cost,
-       AVG(cm_after_store_as_spec) AS contribution_margin_per_order
+       AVG(gmv) AS average_order_value,
+       AVG(net_revenue_as_spec) AS average_net_revenue,
+       AVG(rider_cost) AS average_rider_cost,
+       AVG(packaging_cost) AS average_packaging_cost,
+       AVG(store_cost_alloc) AS average_allocated_night_store_cost,
+       AVG(cm_after_store_as_spec) AS average_contribution_per_order,
+       SUM(cm_after_store_as_spec) AS total_contribution
 FROM cleaned_orders
 WHERE since_launch = 1
 GROUP BY hour
 ORDER BY hour;
 
--- Supporting M2: city x hour unit economics.
-SELECT city_clean AS city, hour,
+-- M2. Supporting analysis: contribution build-up by city and hour band/hour.
+-- Store cost is allocated at store-night level; Q6/Q7 use the complete cost ledger.
+SELECT city_clean AS city,
+       CASE WHEN hour BETWEEN 0 AND 3 THEN 'Night' ELSE 'Day' END AS hour_band,
+       hour,
        COUNT(*) AS orders,
-       AVG(variable_cm_as_spec) AS average_variable_margin,
-       SUM(store_cost_alloc) AS allocated_store_cost,
-       AVG(cm_after_store_as_spec) AS contribution_margin_per_order
+       AVG(gmv) AS average_order_value,
+       AVG(net_revenue_as_spec) AS average_net_revenue,
+       AVG(rider_cost) AS average_rider_cost,
+       AVG(packaging_cost) AS average_packaging_cost,
+       AVG(store_cost_alloc) AS average_allocated_night_store_cost,
+       AVG(cm_after_store_as_spec) AS contribution_per_order,
+       SUM(cm_after_store_as_spec) AS total_contribution
 FROM cleaned_orders
 WHERE since_launch = 1
 GROUP BY city_clean, hour

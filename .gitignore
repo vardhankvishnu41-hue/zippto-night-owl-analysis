@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Local source data and databases
+*.zip
+data/
+outputs/*.sqlite
+outputs/*.db
+outputs/dashboard_data.json
+outputs/dashboard_drilldown.csv
+outputs/customer_filter_detail.csv
+
+# OS/editor
+.DS_Store
+.vscode/
+.idea/

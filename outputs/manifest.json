@@ -1,0 +1,15 @@
+{
+  "source_files": [
+    "cost_rider_by_hour.csv",
+    "cost_sheet.json",
+    "customers.csv",
+    "experiment_assignment.csv",
+    "orders.csv",
+    "riders.csv",
+    "stores.csv"
+  ],
+  "input_zip_sha256": "51695f151f550dbf3268389acac242c2fae7973002977125c353b34df342946e",
+  "generated_at_utc": "2026-12-26T14:43:04.294159+00:00",
+  "python_pandas": "2.2.3",
+  "sql_query_count": 14
+}
